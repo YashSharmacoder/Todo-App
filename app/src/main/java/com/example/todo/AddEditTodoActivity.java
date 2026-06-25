@@ -150,7 +150,7 @@ public class AddEditTodoActivity extends AppCompatActivity {
                         }
                     });
         } else {
-            // UPDATE
+
             RetrofitClient.getInstance().getApi().updateTodo(todoId, todo)
                     .enqueue(new Callback<ApiResponse<Todo>>() {
                         @Override
