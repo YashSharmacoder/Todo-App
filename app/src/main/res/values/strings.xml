@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">Todo</string>
+    <string name="add_todo">Add Todo</string>
+    <string name="edit_todo">Edit Todo</string>
+    <string name="todo_details">Todo Details</string>
+    <string name="title_hint">Title</string>
+    <string name="desc_hint">Description</string>
+    <string name="date_hint">Select Due Date</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="high_priority">High</string>
+    <string name="med_priority">Medium</string>
+    <string name="low_priority">Low</string>
+
+</resources>
+
