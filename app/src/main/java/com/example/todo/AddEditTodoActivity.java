@@ -18,7 +18,7 @@ public class AddEditTodoActivity extends AppCompatActivity {
 
     private EditText  etTitle, etDescription, etDueDate;
     private Spinner   spStatus, spPriority;
-    private Button    btnSave, btnCancel;
+    private Button    btnSave,btnCancel;
     private ProgressBar progressBar;
 
     private int todoId = -1; // -1 means "add mode"
