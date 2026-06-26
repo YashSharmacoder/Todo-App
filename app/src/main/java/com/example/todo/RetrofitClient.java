@@ -5,9 +5,7 @@ import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
-public class RetrofitClient
-{
-    // Change this to your machine's IP if testing on a physical device
+public class RetrofitClient {
     private static final String BASE_URL = "http://10.0.2.2:5000/";
 
     private static RetrofitClient instance;
@@ -38,5 +36,4 @@ public class RetrofitClient
     public ApiService getApi() {
         return apiService;
     }
-
 }

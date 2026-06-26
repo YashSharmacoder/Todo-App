@@ -1,34 +1,45 @@
 package com.example.todo;
 
-import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
-import android.widget.*;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
+
 import java.util.ArrayList;
 import java.util.List;
+
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
-import androidx.activity.EdgeToEdge;
 
-// FIX: Added 'implements TodoAdapter.OnTodoClickListener' so the click events and overrides compile properly.
 public class MainActivity extends AppCompatActivity implements TodoAdapter.OnTodoClickListener {
 
-    private RecyclerView recyclerView;
     private TodoAdapter  adapter;
     private List<Todo>   todoList;
     private ProgressBar  progressBar;
     private TextView     tvEmpty;
-    private FloatingActionButton fabAdd;
 
-    public static final int REQUEST_ADD  = 1;
-    public static final int REQUEST_EDIT = 2;
+    // Modern Activity Result API launchers replacing startActivityForResult
+    private final ActivityResultLauncher<Intent> activityResultLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                if (result.getResultCode() == RESULT_OK) {
+                    loadTodos();
+                }
+            }
+    );
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -36,38 +47,24 @@ public class MainActivity extends AppCompatActivity implements TodoAdapter.OnTod
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
 
-        // ─── Views ────────────────────────────────────────────
-        recyclerView = findViewById(R.id.recycler_todos);
+        RecyclerView recyclerView = findViewById(R.id.recycler_todos);
         progressBar  = findViewById(R.id.progress_bar);
         tvEmpty      = findViewById(R.id.tv_empty);
-        fabAdd       = findViewById(R.id.fab_add);
+        FloatingActionButton fabAdd = findViewById(R.id.fab_add);
 
-        // ─── RecyclerView setup ───────────────────────────────
         todoList = new ArrayList<>();
-
-        // FIX: Removed unnecessary explicit casting since 'this' now legally implements the listener interface
         adapter  = new TodoAdapter(this, todoList, this);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         recyclerView.setAdapter(adapter);
 
-        // ─── FAB click: open Add screen ───────────────────────
         fabAdd.setOnClickListener(v -> {
             Intent intent = new Intent(this, AddEditTodoActivity.class);
-            startActivityForResult(intent, REQUEST_ADD);
+            activityResultLauncher.launch(intent);
         });
 
-        // ─── Load todos ───────────────────────────────────────
         loadTodos();
     }
 
-    // ─── Reload when returning from Add/Edit ──────────────────
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (resultCode == RESULT_OK) loadTodos();
-    }
-
-    // ─── Fetch all todos from API ─────────────────────────────
     private void loadTodos() {
         showLoading(true);
         RetrofitClient.getInstance().getApi().getAllTodos()
@@ -79,7 +76,9 @@ public class MainActivity extends AppCompatActivity implements TodoAdapter.OnTod
                         if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
                             List<Todo> data = response.body().getData();
                             todoList.clear();
-                            todoList.addAll(data);
+                            if (data != null) {
+                                todoList.addAll(data);
+                            }
                             adapter.updateList(todoList);
                             tvEmpty.setVisibility(todoList.isEmpty() ? View.VISIBLE : View.GONE);
                         } else {
@@ -95,15 +94,13 @@ public class MainActivity extends AppCompatActivity implements TodoAdapter.OnTod
                 });
     }
 
-    // ─── OnTodoClickListener: open detail screen ──────────────
     @Override
     public void onTodoClick(Todo todo) {
         Intent intent = new Intent(this, TodoDetailActivity.class);
         intent.putExtra("TODO_ID", todo.getId());
-        startActivityForResult(intent, REQUEST_EDIT);
+        activityResultLauncher.launch(intent);
     }
 
-    // ─── OnTodoClickListener: delete with confirmation ────────
     @Override
     public void onDeleteClick(Todo todo, int position) {
         new AlertDialog.Builder(this)
@@ -114,7 +111,6 @@ public class MainActivity extends AppCompatActivity implements TodoAdapter.OnTod
                 .show();
     }
 
-    // ─── OnTodoClickListener: toggle completed status ─────────
     @Override
     public void onStatusToggle(Todo todo, int position) {
         String newStatus = "completed".equals(todo.getStatus()) ? "pending" : "completed";
@@ -137,7 +133,6 @@ public class MainActivity extends AppCompatActivity implements TodoAdapter.OnTod
                 });
     }
 
-    // ─── Delete todo API call ─────────────────────────────────
     private void deleteTodo(Todo todo, int position) {
         RetrofitClient.getInstance().getApi().deleteTodo(todo.getId())
                 .enqueue(new Callback<ApiResponse<Void>>() {

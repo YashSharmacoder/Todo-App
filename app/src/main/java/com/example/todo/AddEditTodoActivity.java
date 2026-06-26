@@ -1,15 +1,22 @@
 package com.example.todo;
 
+import android.app.DatePickerDialog;
 import android.os.Bundle;
+import android.view.View;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ProgressBar;
+import android.widget.Spinner;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
-import android.app.DatePickerDialog;
-import android.view.View;
-import android.widget.*;
-
 import java.util.Calendar;
+import java.util.Locale;
+
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -18,17 +25,15 @@ public class AddEditTodoActivity extends AppCompatActivity {
 
     private EditText  etTitle, etDescription, etDueDate;
     private Spinner   spStatus, spPriority;
-    private Button    btnSave,btnCancel;
+    private Button    btnSave;
     private ProgressBar progressBar;
 
-    private int todoId = -1; // -1 means "add mode"
-    private Todo existingTodo;
+    private int todoId = -1;
 
     private final String[] STATUS_VALUES   = {"pending", "in_progress", "completed"};
     private final String[] STATUS_LABELS   = {"Pending", "In Progress", "Completed"};
     private final String[] PRIORITY_VALUES = {"low", "medium", "high"};
     private final String[] PRIORITY_LABELS = {"Low", "Medium", "High"};
-
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -42,10 +47,9 @@ public class AddEditTodoActivity extends AppCompatActivity {
         spStatus      = findViewById(R.id.sp_status);
         spPriority    = findViewById(R.id.sp_priority);
         btnSave       = findViewById(R.id.btn_save);
-        btnCancel     = findViewById(R.id.btn_cancel);
+        Button btnCancel = findViewById(R.id.btn_cancel);
         progressBar   = findViewById(R.id.progress_bar);
 
-        // ─── Spinners ─────────────────────────────────────────
         ArrayAdapter<String> statusAdapter = new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_item, STATUS_LABELS);
         statusAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
@@ -56,49 +60,48 @@ public class AddEditTodoActivity extends AppCompatActivity {
         priorityAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spPriority.setAdapter(priorityAdapter);
 
-        // ─── Date picker ──────────────────────────────────────
         etDueDate.setOnClickListener(v -> openDatePicker());
 
-        // ─── Check if editing ─────────────────────────────────
         if (getIntent().hasExtra("TODO_ID")) {
             todoId = getIntent().getIntExtra("TODO_ID", -1);
-            setTitle("Edit Todo");
+            if (getSupportActionBar() != null) {
+                getSupportActionBar().setTitle("Edit Todo");
+            }
             loadTodo(todoId);
         } else {
-            setTitle("Add Todo");
-            spPriority.setSelection(1); // default medium
+            if (getSupportActionBar() != null) {
+                getSupportActionBar().setTitle("Add Todo");
+            }
+            spPriority.setSelection(1);
         }
 
-        // ─── Save ─────────────────────────────────────────────
         btnSave.setOnClickListener(v -> saveTodo());
-
-        // ─── Cancel ───────────────────────────────────────────
         btnCancel.setOnClickListener(v -> finish());
     }
 
-    // ─── Load existing todo for editing ───────────────────────
     private void loadTodo(int id) {
         showLoading(true);
         RetrofitClient.getInstance().getApi().getTodoById(id)
                 .enqueue(new Callback<ApiResponse<Todo>>() {
                     @Override
-                    public void onResponse(Call<ApiResponse<Todo>> call,
-                                           Response<ApiResponse<Todo>> response) {
+                    public void onResponse(@NonNull Call<ApiResponse<Todo>> call,
+                                           @NonNull Response<ApiResponse<Todo>> response) {
                         showLoading(false);
                         if (response.isSuccessful() && response.body() != null) {
-                            existingTodo = response.body().getData();
-                            populateFields(existingTodo);
+                            Todo existingTodo = response.body().getData();
+                            if (existingTodo != null) {
+                                populateFields(existingTodo);
+                            }
                         }
                     }
                     @Override
-                    public void onFailure(Call<ApiResponse<Todo>> call, Throwable t) {
+                    public void onFailure(@NonNull Call<ApiResponse<Todo>> call, @NonNull Throwable t) {
                         showLoading(false);
                         Toast.makeText(AddEditTodoActivity.this, "Failed to load todo", Toast.LENGTH_SHORT).show();
                     }
                 });
     }
 
-    // ─── Fill fields when editing ─────────────────────────────
     private void populateFields(Todo todo) {
         etTitle.setText(todo.getTitle());
         etDescription.setText(todo.getDescription());
@@ -112,7 +115,6 @@ public class AddEditTodoActivity extends AppCompatActivity {
         }
     }
 
-    // ─── Validate and save/update ─────────────────────────────
     private void saveTodo() {
         String title = etTitle.getText().toString().trim();
         if (title.isEmpty()) {
@@ -130,12 +132,11 @@ public class AddEditTodoActivity extends AppCompatActivity {
 
         showLoading(true);
         if (todoId == -1) {
-            // CREATE
             RetrofitClient.getInstance().getApi().createTodo(todo)
                     .enqueue(new Callback<ApiResponse<Todo>>() {
                         @Override
-                        public void onResponse(Call<ApiResponse<Todo>> call,
-                                               Response<ApiResponse<Todo>> response) {
+                        public void onResponse(@NonNull Call<ApiResponse<Todo>> call,
+                                               @NonNull Response<ApiResponse<Todo>> response) {
                             showLoading(false);
                             if (response.isSuccessful()) {
                                 Toast.makeText(AddEditTodoActivity.this, "Todo added!", Toast.LENGTH_SHORT).show();
@@ -144,18 +145,17 @@ public class AddEditTodoActivity extends AppCompatActivity {
                             }
                         }
                         @Override
-                        public void onFailure(Call<ApiResponse<Todo>> call, Throwable t) {
+                        public void onFailure(@NonNull Call<ApiResponse<Todo>> call, @NonNull Throwable t) {
                             showLoading(false);
                             Toast.makeText(AddEditTodoActivity.this, "Error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
                         }
                     });
         } else {
-
             RetrofitClient.getInstance().getApi().updateTodo(todoId, todo)
                     .enqueue(new Callback<ApiResponse<Todo>>() {
                         @Override
-                        public void onResponse(Call<ApiResponse<Todo>> call,
-                                               Response<ApiResponse<Todo>> response) {
+                        public void onResponse(@NonNull Call<ApiResponse<Todo>> call,
+                                               @NonNull Response<ApiResponse<Todo>> response) {
                             showLoading(false);
                             if (response.isSuccessful()) {
                                 Toast.makeText(AddEditTodoActivity.this, "Todo updated!", Toast.LENGTH_SHORT).show();
@@ -164,7 +164,7 @@ public class AddEditTodoActivity extends AppCompatActivity {
                             }
                         }
                         @Override
-                        public void onFailure(Call<ApiResponse<Todo>> call, Throwable t) {
+                        public void onFailure(@NonNull Call<ApiResponse<Todo>> call, @NonNull Throwable t) {
                             showLoading(false);
                             Toast.makeText(AddEditTodoActivity.this, "Error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
                         }
@@ -172,11 +172,10 @@ public class AddEditTodoActivity extends AppCompatActivity {
         }
     }
 
-    // ─── Date Picker ──────────────────────────────────────────
     private void openDatePicker() {
         Calendar cal = Calendar.getInstance();
         new DatePickerDialog(this, (view, year, month, day) -> {
-            String date = String.format("%04d-%02d-%02d", year, month + 1, day);
+            String date = String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, day);
             etDueDate.setText(date);
         }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show();
     }
@@ -185,5 +184,4 @@ public class AddEditTodoActivity extends AppCompatActivity {
         progressBar.setVisibility(show ? View.VISIBLE : View.GONE);
         btnSave.setEnabled(!show);
     }
-
 }

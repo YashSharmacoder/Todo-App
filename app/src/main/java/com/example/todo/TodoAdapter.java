@@ -2,14 +2,21 @@ package com.example.todo;
 
 import android.content.Context;
 import android.graphics.Color;
-import android.view.*;
-import android.widget.*;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.CheckBox;
+import android.widget.ImageButton;
+import android.widget.TextView;
+
 import androidx.annotation.NonNull;
 import androidx.cardview.widget.CardView;
 import androidx.recyclerview.widget.RecyclerView;
+
 import java.util.List;
-public class TodoAdapter extends RecyclerView.Adapter<TodoAdapter.TodoViewHolder>
-{
+import java.util.Locale;
+
+public class TodoAdapter extends RecyclerView.Adapter<TodoAdapter.TodoViewHolder> {
     private final Context context;
     private List<Todo> todoList;
     private final OnTodoClickListener listener;
@@ -39,18 +46,16 @@ public class TodoAdapter extends RecyclerView.Adapter<TodoAdapter.TodoViewHolder
 
         holder.tvTitle.setText(todo.getTitle());
         holder.tvDescription.setText(todo.getDescription() != null ? todo.getDescription() : "");
-        holder.tvStatus.setText(todo.getStatus().replace("_", " ").toUpperCase());
-        holder.tvPriority.setText(todo.getPriority().toUpperCase());
-        holder.tvDueDate.setText(todo.getDueDate() != null ? "Due: " + todo.getDueDate() : "No due date");
+        holder.tvStatus.setText(todo.getStatus().replace("_", " ").toUpperCase(Locale.ROOT));
+        holder.tvPriority.setText(todo.getPriority().toUpperCase(Locale.ROOT));
+        holder.tvDueDate.setText(todo.getDueDate() != null ? String.format("Due: %s", todo.getDueDate()) : "No due date");
 
-        // ─── Priority color ───────────────────────────────────
         switch (todo.getPriority()) {
             case "high":   holder.tvPriority.setBackgroundColor(Color.parseColor("#FFCDD2")); break;
             case "medium": holder.tvPriority.setBackgroundColor(Color.parseColor("#FFF9C4")); break;
             default:       holder.tvPriority.setBackgroundColor(Color.parseColor("#C8E6C9")); break;
         }
 
-        // ─── Status color ─────────────────────────────────────
         switch (todo.getStatus()) {
             case "completed":
                 holder.tvStatus.setBackgroundColor(Color.parseColor("#A5D6A7"));
@@ -66,7 +71,6 @@ public class TodoAdapter extends RecyclerView.Adapter<TodoAdapter.TodoViewHolder
                 break;
         }
 
-        // ─── Click listeners ──────────────────────────────────
         holder.cardView.setOnClickListener(v -> listener.onTodoClick(todo));
         holder.btnDelete.setOnClickListener(v -> listener.onDeleteClick(todo, holder.getAdapterPosition()));
         holder.cbDone.setChecked("completed".equals(todo.getStatus()));
@@ -78,15 +82,16 @@ public class TodoAdapter extends RecyclerView.Adapter<TodoAdapter.TodoViewHolder
 
     public void updateList(List<Todo> newList) {
         this.todoList = newList;
-        notifyDataSetChanged();
+        notifyItemRangeChanged(0, todoList.size());
     }
 
     public void removeItem(int position) {
-        todoList.remove(position);
-        notifyItemRemoved(position);
+        if (position >= 0 && position < todoList.size()) {
+            todoList.remove(position);
+            notifyItemRemoved(position);
+        }
     }
 
-    // ─── ViewHolder ───────────────────────────────────────────
     static class TodoViewHolder extends RecyclerView.ViewHolder {
         CardView cardView;
         TextView tvTitle, tvDescription, tvStatus, tvPriority, tvDueDate;
@@ -105,5 +110,4 @@ public class TodoAdapter extends RecyclerView.Adapter<TodoAdapter.TodoViewHolder
             cbDone        = itemView.findViewById(R.id.cb_done);
         }
     }
-
 }

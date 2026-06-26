@@ -2,8 +2,7 @@ package com.example.todo;
 
 import com.google.gson.annotations.SerializedName;
 
-public class Todo
-{
+public class Todo {
     @SerializedName("id")
     private int id;
 
@@ -14,10 +13,10 @@ public class Todo
     private String description;
 
     @SerializedName("status")
-    private String status;   // "pending" | "in_progress" | "completed"
+    private String status;
 
     @SerializedName("priority")
-    private String priority; // "low" | "medium" | "high"
+    private String priority;
 
     @SerializedName("due_date")
     private String dueDate;
@@ -28,7 +27,6 @@ public class Todo
     @SerializedName("updated_at")
     private String updatedAt;
 
-    // ─── Constructors ─────────────────────────────────────────
     public Todo() {}
 
     public Todo(String title, String description, String status, String priority, String dueDate) {
@@ -39,7 +37,6 @@ public class Todo
         this.dueDate     = dueDate;
     }
 
-    // ─── Getters & Setters ────────────────────────────────────
     public int    getId()          { return id; }
     public void   setId(int id)    { this.id = id; }
 
@@ -60,5 +57,4 @@ public class Todo
 
     public String getCreatedAt() { return createdAt; }
     public String getUpdatedAt() { return updatedAt; }
-
 }
